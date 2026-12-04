@@ -80,21 +80,6 @@ flowchart LR
 | **Views** | `vw_flight_analytics`, `vw_delay_causes`, `vw_kpi_summary` | Business-friendly semantic layer for BI. |
 
 
-## Data quality
-
-All issues below are **real** issues found in the sources, handled in Silver and measured by an automated quality report.
-
-| Issue | Volume | Handling |
-|---|---|---|
-| Date stored as text (`1/1/2026 12:00:00 AM`) | all rows | Parsed to `DATE` |
-| Times recorded as `2400` | 249 values | Normalised to `0000` |
-| Delay-cause columns empty when a flight is not delayed | 436,528 rows | Replaced by `0.0` |
-| Missing aircraft tail numbers | 4,638 flights | Replaced by `UNKNOWN` |
-| Airport missing from reference data (PBI) | 1 airport | Kept via left join, flagged `is_in_reference = false` |
-| Re-ingestion of the same file (job re-run) | 544,003 duplicates in test | Removed by deduplication on business key, latest batch wins |
-| Weather only available for the 20 busiest airports | 52.5% of flights enriched | Flagged with `has_origin_weather` |
-
-**Idempotency proof:** ingesting the same file twice doubles Bronze (1,088,006 rows) while Silver stays at exactly 544,003 rows.
 
 ## Star schema
 
