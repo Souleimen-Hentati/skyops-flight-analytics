@@ -1,18 +1,6 @@
 # Databricks notebook source
-# MAGIC %md
-# MAGIC # 02 · Transformation — Silver
-# MAGIC Cleans, types, deduplicates and enriches the Bronze data. Silver tables are fully rebuilt on each run
-# MAGIC (`overwrite`) from all Bronze batches, so the result is idempotent.
-# MAGIC
-# MAGIC | Rule | Implementation |
-# MAGIC |---|---|
-# MAGIC | Date key STRING → DATE | `1/1/2026 12:00:00 AM` → `2026-01-01` |
-# MAGIC | Deduplication | keep the latest batch per business key |
-# MAGIC | Missing amounts → 0.0 | the five delay-cause columns |
-# MAGIC | Enrichment | origin-airport weather at the scheduled departure hour |
-# MAGIC | Data quality | case/whitespace, `2400` times, missing tail numbers, airport missing from reference |
+# 02 · Transformation — Silver
 
-# COMMAND ----------
 
 from pyspark.sql import functions as F, Window
 
@@ -42,9 +30,7 @@ def write_silver(df, table):
        .option("overwriteSchema", "true").saveAsTable(full_name))
     print(f"{full_name}: {spark.table(full_name).count():,} rows")
 
-# COMMAND ----------
 
-# Carriers
 carriers = (
     deduplicate(bronze("bts_carriers").withColumn("Code", F.upper(F.trim("Code"))), ["Code"])
     .select(F.col("Code").alias("carrier_code"),
@@ -52,7 +38,6 @@ carriers = (
 )
 write_silver(carriers, "carriers")
 
-# COMMAND ----------
 
 # Flights: cleaning, typing, deduplication
 flights_raw = bronze("bts_flights")
@@ -119,9 +104,7 @@ flights = (
          .when(F.col("cancellation_code") == "D", "Security"))
 )
 
-# COMMAND ----------
 
-# Airports: every airport used by flights (left join keeps those missing from the reference)
 origin = flights_dedup.select(
     F.col("ORIGIN").alias("iata_code"), to_int("ORIGIN_AIRPORT_ID").alias("dot_airport_id"),
     F.col("ORIGIN_CITY_NAME").alias("city_name"), F.col("ORIGIN_STATE_ABR").alias("state_code"),
@@ -153,7 +136,6 @@ airports = (
 write_silver(airports, "airports")
 display(airports.filter(~F.col("is_in_reference")))
 
-# COMMAND ----------
 
 # Weather
 weather = (
@@ -185,9 +167,7 @@ weather = (
 )
 write_silver(weather, "weather_hourly")
 
-# COMMAND ----------
 
-# Enrichment: flights + origin weather at the scheduled departure hour
 w = weather.select(
     F.col("iata_code").alias("w_iata"), "weather_date", "weather_hour",
     "temperature_c", "precipitation_mm", "snowfall_cm", "wind_speed_kmh",
@@ -204,7 +184,6 @@ flights_enriched = (
 )
 write_silver(flights_enriched, "flights")
 
-# COMMAND ----------
 
 # Data quality report
 b = bronze("bts_flights")
