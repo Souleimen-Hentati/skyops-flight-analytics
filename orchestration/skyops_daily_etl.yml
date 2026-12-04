@@ -1,6 +1,4 @@
 # Databricks Lakeflow Job — SkyOps daily ETL
-# Reference definition of the production job (serverless compute).
-# Can be deployed with Databricks Asset Bundles or recreated from the Jobs UI.
 
 resources:
   jobs:
