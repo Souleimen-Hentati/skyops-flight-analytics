@@ -1,18 +1,12 @@
 # Databricks notebook source
-# MAGIC %md
-# MAGIC # 04 · Analytics views
-# MAGIC SQL views consumed by the AI/BI dashboard. They resolve the star-schema joins once, with
-# MAGIC business-friendly column names, so dashboards stay decoupled from the physical model.
-# MAGIC Views always read the latest Gold data: run once, no scheduling needed.
+# 04 · Analytics views
 
-# COMMAND ----------
 
 dbutils.widgets.text("catalog", "skyops", "Catalog name")
 CATALOG = dbutils.widgets.get("catalog")
 G = f"{CATALOG}.gold"
 print(f"Views will be created in {G}")
 
-# COMMAND ----------
 
 # Main view: one row per flight with all dimension labels
 spark.sql(f"""
@@ -57,7 +51,6 @@ JOIN {G}.dim_airport de ON f.dest_airport_key   = de.airport_key
 """)
 print("vw_flight_analytics created")
 
-# COMMAND ----------
 
 # Delay causes in long format
 spark.sql(f"""
@@ -84,7 +77,6 @@ WHERE delay_minutes > 0
 """)
 print("vw_delay_causes created")
 
-# COMMAND ----------
 
 # Network-level KPIs
 spark.sql(f"""
@@ -104,7 +96,6 @@ FROM {G}.vw_flight_analytics
 """)
 print("vw_kpi_summary created")
 
-# COMMAND ----------
 
 # Checks
 display(spark.sql(f"SELECT * FROM {G}.vw_kpi_summary"))
