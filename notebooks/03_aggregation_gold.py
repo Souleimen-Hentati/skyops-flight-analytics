@@ -1,17 +1,6 @@
 # Databricks notebook source
-# MAGIC %md
-# MAGIC # 03 · Aggregation — Gold
-# MAGIC Builds the star schema (one fact, three dimensions) plus a daily aggregate for dashboards.
-# MAGIC
-# MAGIC - Integer **surrogate keys** independent of business codes (BTS codes can be reused over time)
-# MAGIC - An **Unknown member** (key `-1`) in every dimension so no fact row is ever lost
-# MAGIC - Declared **PRIMARY KEY / FOREIGN KEY** constraints in Unity Catalog
-# MAGIC - **Liquid Clustering** on the fact table, then `OPTIMIZE` and column statistics
-# MAGIC
-# MAGIC Tables are created once with explicit DDL; each run only replaces the data (`INSERT OVERWRITE`),
-# MAGIC which keeps the schema and constraints intact.
+# 03 · Aggregation — Gold
 
-# COMMAND ----------
 
 dbutils.widgets.text("catalog", "skyops", "Catalog name")
 CATALOG = dbutils.widgets.get("catalog")
@@ -23,7 +12,6 @@ def run(sql):
 
 print(f"Gold schema: {G}")
 
-# COMMAND ----------
 
 # DDL with constraints
 run(f"""
@@ -116,9 +104,8 @@ COMMENT 'One row per scheduled flight'
 """)
 print("Tables ready")
 
-# COMMAND ----------
 
-# dim_date: full calendar years (required for BI time intelligence)
+# dim_date: full calendar years 
 run(f"""
 INSERT OVERWRITE {G}.dim_date
 SELECT d                                       AS date_key,
@@ -169,7 +156,6 @@ LEFT JOIN (SELECT DISTINCT iata_code FROM {S}.weather_hourly) w ON a.iata_code =
 """)
 print("Dimensions loaded")
 
-# COMMAND ----------
 
 # Fact table
 run(f"""
@@ -196,7 +182,6 @@ LEFT JOIN {G}.dim_airport d  ON f.dest_airport   = d.iata_code
 """)
 print("Fact loaded")
 
-# COMMAND ----------
 
 # Daily aggregate for dashboards
 run(f"""
@@ -219,7 +204,6 @@ GROUP BY date_key, origin_airport_key, airline_key
 """)
 print("Aggregate built")
 
-# COMMAND ----------
 
 # Optimisation
 for t in ["fact_flights", "agg_daily_performance"]:
@@ -228,7 +212,6 @@ for t in ["dim_date", "dim_airline", "dim_airport", "fact_flights", "agg_daily_p
     run(f"ANALYZE TABLE {G}.{t} COMPUTE STATISTICS FOR ALL COLUMNS")
 print("Optimized")
 
-# COMMAND ----------
 
 # Checks
 display(spark.sql(f"""
