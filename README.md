@@ -79,16 +79,6 @@ flowchart LR
 | **Gold** | `dim_date`, `dim_airline`, `dim_airport`, `fact_flights`, `agg_daily_performance` | Star schema with surrogate keys, declared PK/FK, Liquid Clustering. |
 | **Views** | `vw_flight_analytics`, `vw_delay_causes`, `vw_kpi_summary` | Business-friendly semantic layer for BI. |
 
-## Data sources
-
-| Source | Content | Access |
-|---|---|---|
-| [BTS — Reporting Carrier On-Time Performance](https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr) | Every US domestic flight: schedule, delays, causes, cancellations | Free CSV download (one month per file) |
-| BTS carrier lookup (`L_UNIQUE_CARRIERS`) | Carrier code → airline name | "Get Lookup Table" on the page above |
-| [OurAirports](https://ourairports.com/data/) | Airport names and coordinates | Free CSV, updated nightly |
-| [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | Hourly temperature, precipitation, snowfall, wind, WMO weather code | Free, no API key |
-
-> Source data is **not** versioned in this repository (the flights file alone exceeds GitHub's 100 MB limit). Download the files and upload them to the `raw_landing` volume as described in [How to run](#how-to-run).
 
 ## Data quality
 
@@ -150,15 +140,6 @@ erDiagram
     }
 ```
 
-**Design decisions**
-
-- **Surrogate keys**: BTS warns that carrier codes can be reassigned over time, so dimensions use integer keys independent of business codes.
-- **Unknown member (`-1`)** in every dimension: no fact row can be lost on a missing reference (0 in the current data).
-- **Role-playing dimension**: `dim_airport` serves as both origin and destination.
-- **Declared PK/FK constraints** in Unity Catalog, picked up by BI tools for automatic relationships.
-- **Explicit DDL + `INSERT OVERWRITE`**: schema and constraints are defined once and preserved across runs.
-- **Liquid Clustering** on `(date_key, origin_airport_key)`, the most common dashboard filters, followed by `OPTIMIZE` and column statistics.
-- **Full calendar year** in `dim_date`, required by BI time-intelligence functions.
 
 ## Orchestration
 
