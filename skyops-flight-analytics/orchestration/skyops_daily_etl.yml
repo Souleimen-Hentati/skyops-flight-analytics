@@ -1,0 +1,44 @@
+# Databricks Lakeflow Job — SkyOps daily ETL
+# Reference definition of the production job (serverless compute).
+# Can be deployed with Databricks Asset Bundles or recreated from the Jobs UI.
+
+resources:
+  jobs:
+    skyops_daily_etl:
+      name: skyops_daily_etl
+      description: "Daily Medallion pipeline: Bronze ingestion → Silver cleaning & enrichment → Gold star schema"
+
+      # Every day at 00:00 UTC
+      schedule:
+        quartz_cron_expression: "0 0 0 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+
+      # Alert on failure of any task
+      email_notifications:
+        on_failure:
+          - your-email@example.com
+
+      # Pushed down to the `catalog` widget of every notebook
+      parameters:
+        - name: catalog
+          default: skyops
+
+      performance_target: PERFORMANCE_OPTIMIZED
+
+      tasks:
+        - task_key: Ingestion_Bronze
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestion_bronze.py
+
+        - task_key: Transformation_Silver
+          depends_on:
+            - task_key: Ingestion_Bronze
+          notebook_task:
+            notebook_path: ../notebooks/02_transformation_silver.py
+
+        - task_key: Aggregation_Gold
+          depends_on:
+            - task_key: Transformation_Silver
+          notebook_task:
+            notebook_path: ../notebooks/03_aggregation_gold.py

@@ -1,0 +1,28 @@
+# Source data — never committed (see README for download instructions)
+data/
+*.csv
+*.zip
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Databricks
+.databricks/
+.bundle/
+
+# Secrets and local config
+.env
+*.env
+databricks.cfg
+.databrickscfg
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
